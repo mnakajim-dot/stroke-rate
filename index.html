@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stroke Rate">
+<meta name="theme-color" content="#000000">
+<title>ストロークレート</title>
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="demo" width="320" height="240" hidden></canvas>
+  </div>
+
+  <div id="hud">
+    <div id="rate"><span id="spm">--</span><span class="unit">spm</span></div>
+    <div id="status">「カメラ開始」を押してください</div>
+    <canvas id="chart" width="600" height="140"></canvas>
+  </div>
+
+  <div id="controls">
+    <button id="start">カメラ開始</button>
+    <button id="flip" disabled>カメラ切替</button>
+    <button id="reset" disabled>リセット</button>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

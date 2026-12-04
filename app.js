@@ -12,7 +12,8 @@
 // ---- 設定 ----
 const W = 48, H = 36, N = W * H;   // 解析用の縮小サイズ
 const SAMPLE_HZ = 15;              // 解析フレームレート
-const WINDOW_SEC = 12;             // 解析に使う直近の秒数
+const WINDOW_SEC = 6;              // 保持する映像の秒数（最長周期 + 比較区間 が入る長さ）
+const COMPARE_SEC = 1.0;           // 比較に使う直近の区間。短いほど反応が速く、値は揺れやすい
 const MIN_SPM = 14, MAX_SPM = 60;  // 検出範囲
 const ESTIMATE_MS = 500;           // レート更新間隔
 const MIN_CONFIDENCE = 0.20;      // これ未満は「リズムなし」とみなす
@@ -67,24 +68,27 @@ function grab(now) {
 // ---- 周期推定 ----
 function estimate() {
   const n = frames.length;
-  if (n < SAMPLE_HZ * 5) return { spm: null, reason: 'warmup' };
+  if (n < SAMPLE_HZ * 2) return { spm: null, reason: 'warmup' };
   const dur = (frames[n - 1].t - frames[0].t) / 1000;
   const fps = (n - 1) / dur;
+  // 直近 COMPARE_SEC 秒のフレームだけを、lag 前のフレームと比べる
+  // → 結果は「直近の 1 ストローク」の周期を反映する
+  const seg = Math.max(4, Math.round(fps * COMPARE_SEC));
   const minLag = Math.max(2, Math.floor(fps * 60 / MAX_SPM));
-  const maxLag = Math.min(Math.floor(n * 0.65), Math.ceil(fps * 60 / MIN_SPM));
+  const maxLag = Math.min(n - seg - 2, Math.ceil(fps * 60 / MIN_SPM));
   if (maxLag <= minLag + 2) return { spm: null, reason: 'warmup' };
 
   // d[lag] = 平均二乗差（小さいほど似ている）
   const d = new Float64Array(maxLag + 2);
   for (let lag = 1; lag <= maxLag + 1; lag++) {
     let s = 0;
-    for (let t = lag; t < n; t++) {
+    for (let t = n - seg; t < n; t++) {
       const a = frames[t].g, b = frames[t - lag].g;
       let e = 0;
       for (let i = 0; i < N; i++) { const x = a[i] - b[i]; e += x * x; }
       s += e;
     }
-    d[lag] = s / (n - lag);
+    d[lag] = s / seg;
   }
 
   let dMax = 0, dMin = Infinity;
@@ -126,7 +130,7 @@ function show(res, now) {
     if (now - lastGood > 4000) { spmEl.textContent = '--'; }
     spmEl.classList.add('stale');
     statusEl.textContent = {
-      warmup: `データ収集中… (${Math.max(0, 5 - (frames.length / SAMPLE_HZ)).toFixed(0)}秒)`,
+      warmup: 'データ収集中…',
       still: '動きがありません',
       norhythm: 'リズムを検出できません（漕手を画面に大きく映してください）',
     }[res.reason] || '';
